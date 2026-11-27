@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, inspect, or_, select, text
+from sqlalchemy.engine import make_url
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine
@@ -44,6 +46,14 @@ def remove_legacy_demo_donors() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if os.getenv("VERCEL"):
+        database_host = make_url(settings.database_url).host
+        if database_host in {None, "localhost", "127.0.0.1", "::1"}:
+            raise RuntimeError(
+                "Vercel cannot use a localhost database. Set DATABASE_URL to a reachable hosted PostgreSQL database."
+            )
+        if settings.secret_key == "change-this-development-key-before-deploying":
+            raise RuntimeError("Set SECRET_KEY to a strong random value in the Vercel project environment.")
     Base.metadata.create_all(bind=engine)
     user_columns = {column["name"] for column in inspect(engine).get_columns("users")}
     user_migrations = {
