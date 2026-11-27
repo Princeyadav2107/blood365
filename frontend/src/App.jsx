@@ -56,6 +56,25 @@ function describeApiError(result, fallback = "Please check your details and try 
   return fallback;
 }
 
+async function readApiResponse(response) {
+  const body = await response.text();
+  try {
+    return body ? JSON.parse(body) : {};
+  } catch {
+    const detail = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180);
+    if (!response.ok && response.status >= 500) {
+      const serverDetail = detail ? ` Server response: ${detail}` : "";
+      throw new Error(
+        `The server returned an error (HTTP ${response.status}). Check the Vercel backend function logs and confirm DATABASE_URL and SECRET_KEY are configured.${serverDetail}`,
+      );
+    }
+    if (!response.ok) {
+      throw new Error(detail || `The request failed (HTTP ${response.status}).`);
+    }
+    throw new Error("The server returned a response the app could not read. Check the backend deployment logs.");
+  }
+}
+
 function useSessionDraft(key, defaults) {
   const [value, setValue] = useState(() => {
     try {
@@ -137,7 +156,7 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const result = await response.json();
+      const result = await readApiResponse(response);
       if (!response.ok) {
         throw new Error(describeApiError(result));
       }
@@ -758,7 +777,7 @@ async function authenticatedRequest(account, path, options = {}) {
       ...options.headers,
     },
   });
-  const result = await response.json();
+  const result = await readApiResponse(response);
   if (!response.ok) {
     if (response.status === 401) {
       throw new Error("Your sign-in has expired. Sign out and sign in again, then close the request.");
