@@ -18,10 +18,10 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://bloodapp:bloodapp@db:5432/bloodapp
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://bloodapp:bloodapp@db:5432/bloodapp}
       SECRET_KEY: ${SECRET_KEY:-change-this-development-key-before-deploying}
-      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
-      FRONTEND_URL: http://localhost:5173
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
